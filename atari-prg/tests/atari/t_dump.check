@@ -1,0 +1,27 @@
+#!/usr/bin/env python3
+"""The dumped pixels are exactly the ones t_dump poked, and it converts."""
+import os
+import sys
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(root / "tools"))
+import scr2png  # noqa: E402
+import scrdump  # noqa: E402
+
+res = os.environ["RUN_RES"]
+out = root / "build" / "hatari-out" / f"t_dump-{res}"
+scr = scrdump.load(out / "SCREEN.BIN")
+maxc = (1 << scr.planes) - 1
+want = {(0, 0): 1, (17, 5): 5 & maxc, (scr.width - 1, scr.height - 1): maxc,
+        (100, 150): 3 & maxc}
+errors = [f"({x},{y}) = {scr.pixels[y][x]}, want {c}" for (x, y), c in want.items()
+          if scr.pixels[y][x] != c]
+others = sum(1 for y in range(scr.height) for x in range(scr.width)
+             if scr.pixels[y][x] and (x, y) not in want)
+if others:
+    errors.append(f"{others} unexpected non-background pixels")
+(out / "screen.png").write_bytes(scr2png.to_png(scr))
+if errors:
+    print("t_dump: " + "; ".join(errors), file=sys.stderr)
+    sys.exit(1)

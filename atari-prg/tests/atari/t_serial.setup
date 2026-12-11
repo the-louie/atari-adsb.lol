@@ -1,0 +1,35 @@
+#!/usr/bin/env python3
+"""Feed for t_serial through a FIFO. Hatari reads a plain file as soon as
+it boots, before the program listens, so a background writer holds the
+FIFO open and only sends once CMD_HELLO shows up in rs232-out: CONFIG, a
+full 80-aircraft AIRCRAFT frame (2011 bytes, more than TOS's stock
+256-byte buffer), then STATUS."""
+import os
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "utils" / "sim"))
+import adsbproto as p  # noqa: E402
+
+io = Path(sys.argv[1])
+fifo = io / "rs232-in"
+out = io / "rs232-out"
+os.mkfifo(fifo)
+out.touch()
+
+if os.fork():
+    sys.exit(0)  # parent returns so the runner can start Hatari
+
+os.setsid()
+planes = [p.Aircraft(i + 1, f"T{i}", i, -i, 1000 * i, 0, 400, 0, 0, "B738") for i in range(80)]
+data = (p.Config(p.STATE_ONLINE, ssid="Hemma", ip="10.0.0.2").frame()
+        + p.aircraft_frame(planes, age_s=1) + p.status_frame("serial test done"))
+with open(fifo, "wb", buffering=0) as f:     # blocks until Hatari opens it
+    deadline = time.time() + 60
+    while time.time() < deadline:
+        if any(t == p.CMD_HELLO for t, _ in p.Parser().feed(out.read_bytes())):
+            f.write(data)
+            break
+        time.sleep(0.05)
+    time.sleep(5)  # keep the pipe open while Hatari drains it

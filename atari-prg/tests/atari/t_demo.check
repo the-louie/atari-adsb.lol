@@ -1,0 +1,25 @@
+#!/usr/bin/env python3
+"""PNGs of the offer and two demo moments; the demo screens must show
+aircraft-coloured pixels that moved between them."""
+import os
+import sys
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(root / "tools"))
+import sceneref as sr  # noqa: E402
+import scr2png  # noqa: E402
+import scrdump  # noqa: E402
+
+out = root / "build" / "hatari-out" / f"t_demo-{os.environ['RUN_RES']}"
+scr = {}
+for name in ("OFFER", "DEMO1", "DEMO2"):
+    scr[name] = scrdump.load(out / f"{name}.BIN")
+    (out / f"{name.lower()}.png").write_bytes(scr2png.to_png(scr[name]))
+if scr["DEMO1"].rez != 2:   # in mono everything drawn is colour 1
+    ac = sr.pens(scr["DEMO1"].rez)(sr.C_AIRCRAFT)
+    p1 = {(x, y) for y, row in enumerate(scr["DEMO1"].pixels) for x, c in enumerate(row) if c == ac}
+    p2 = {(x, y) for y, row in enumerate(scr["DEMO2"].pixels) for x, c in enumerate(row) if c == ac}
+    if len(p1) < 30 or p1 == p2:
+        print(f"t_demo: aircraft pixels {len(p1)} then {len(p2)}, moved: {p1 != p2}", file=sys.stderr)
+        sys.exit(1)

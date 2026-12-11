@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Start esp32sim.py on a FIFO pair for Hatari's Modem 2 (SCC channel B), in the background. It polls
+# every 2 s; t_port.teardown stops it.
+set -euo pipefail
+io="$(cd "$1" && pwd)"
+root="$(cd "$(dirname "$0")/../../.." && pwd)"
+cd "$root/utils/sim"
+setsid python3 esp32sim.py --fifo-in "$io/scc-b-in" --fifo-out "$io/scc-b-out" \
+    --interval 2 --duration 300 >"$io/sim.log" 2>&1 &
+echo $! >"$io/sim.pid"
+for _ in $(seq 50); do
+    [ -p "$io/scc-b-in" ] && [ -p "$io/scc-b-out" ] && exit 0
+    sleep 0.1
+done
+echo "esp32sim did not create its FIFOs" >&2
+cat "$io/sim.log" >&2
+exit 1

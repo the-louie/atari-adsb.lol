@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# The test's CMD_SETAREA and the program's own ones reached the simulator.
+n=$(grep -c "<- SETAREA" "$1/sim.log")
+[ "$n" -ge 3 ] || { echo "t_mismatch: expected 3 CMD_SETAREA, saw $n" >&2; exit 1; }

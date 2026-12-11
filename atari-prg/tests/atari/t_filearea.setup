@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# esp32sim.py in area mode over the Sweden fixture, on ESP32.IN/ESP32.OUT
+# Windows-friendly test feed. The drive folder is recreated by hatari-run,
+# so wait for the program to be copied in before starting the simulator.
+set -euo pipefail
+io="$(cd "$1" && pwd)"
+root="$(cd "$(dirname "$0")/../../.." && pwd)"
+drive="$root/build/hatari-out/$(basename "$io")"
+rm -f "$drive/T_FILEAREA.PRG"   # a previous run's: not ready yet
+(
+    for _ in $(seq 300); do [ -e "$drive/T_FILEAREA.PRG" ] && break; sleep 0.05; done
+    cd "$root/utils/sim"
+    exec python3 esp32sim.py --file-in "$drive/ESP32.IN" --file-out "$drive/ESP32.OUT" --fixture fixtures/sweden.json --lat 62.2 --lon 17.5 --area 700 --duration 300
+) >"$io/sim.log" 2>&1 &
+echo $! >"$io/sim.pid"

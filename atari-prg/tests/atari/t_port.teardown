@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Stop the simulator started by t_port.setup.
+[ -f "$1/sim.pid" ] && kill "$(cat "$1/sim.pid")" 2>/dev/null
+exit 0

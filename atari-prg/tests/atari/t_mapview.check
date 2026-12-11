@@ -1,0 +1,39 @@
+#!/usr/bin/env python3
+"""Redraw t_mapview.c's two views with tools/mapref.py and compare."""
+import os
+import sys
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(root / "tools"))
+import mapref  # noqa: E402
+import scr2png  # noqa: E402
+import scrdump  # noqa: E402
+
+res = os.environ["RUN_RES"]
+out = root / "build" / "hatari-out" / f"t_mapview-{res}"
+scr = scrdump.load(out / "SCREEN.BIN")
+(out / "screen.png").write_bytes(scr2png.to_png(scr))
+W, H = scr.width, scr.height
+aspect = 2 if scr.rez == 1 else 1
+maxc = (1 << scr.planes) - 1
+lines = mapref.read_map(root / "dist" / "STHLM.MAP")
+want = [[0] * W for _ in range(H)]
+
+
+def pen(c):
+    def put(x, y):
+        want[y][x] = c
+    return put
+
+
+mapref.View(aspect, 0, 0, W, H - 12, 0, 0, 20000).draw_map(lines, pen(1))
+mapref.View(aspect, 8, 8, W // 3, H // 3, 2000, -1500, 3000).draw_map(lines, pen(maxc))
+
+inked = sum(v != 0 for row in want for v in row)
+diff = [(x, y) for y in range(H) for x in range(W) if scr.pixels[y][x] != want[y][x]]
+if diff or inked < 2000:
+    x, y = diff[0] if diff else (0, 0)
+    print(f"t_mapview ({res}): {len(diff)} of {inked} pixels differ, first ({x},{y}) "
+          f"got {scr.pixels[y][x]} want {want[y][x]}", file=sys.stderr)
+    sys.exit(1)

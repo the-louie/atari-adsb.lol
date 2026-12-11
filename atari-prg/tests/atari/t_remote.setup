@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# esp32sim on a FIFO pair for Hatari's Modem 2 (SCC channel B), serving
+# SWEDEN.MAP alone as its map store; t_remote.teardown stops it.
+set -euo pipefail
+io="$(cd "$1" && pwd)"
+root="$(cd "$(dirname "$0")/../../.." && pwd)"
+mkdir -p "$io/maps"
+cp "$root/dist/SWEDEN.MAP" "$io/maps/"
+cd "$root/utils/sim"
+setsid python3 esp32sim.py --fifo-in "$io/scc-b-in" --fifo-out "$io/scc-b-out" \
+    --maps "$io/maps" --interval 2 --duration 600 >"$io/sim.log" 2>&1 &
+echo $! >"$io/sim.pid"
+for _ in $(seq 50); do
+    [ -p "$io/scc-b-in" ] && [ -p "$io/scc-b-out" ] && exit 0
+    sleep 0.1
+done
+echo "esp32sim did not create its FIFOs" >&2
+cat "$io/sim.log" >&2
+exit 1

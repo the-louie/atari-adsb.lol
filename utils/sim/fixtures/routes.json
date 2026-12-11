@@ -1,0 +1,725 @@
+{
+ "routes": {
+  "AEE4575": {
+   "from": "SVG",
+   "plausible": false,
+   "to": "CHQ"
+  },
+  "AEE6123": {
+   "from": "OTP",
+   "plausible": false,
+   "to": "JTR"
+  },
+  "AFL1027": {
+   "from": "KGD",
+   "plausible": false,
+   "to": "SVO"
+  },
+  "AFR11ZB": {
+   "from": "CDG",
+   "plausible": true,
+   "to": "ARN"
+  },
+  "ASL57Z": {
+   "from": "OSL",
+   "plausible": true,
+   "to": "BEG"
+  },
+  "AUA962D": {
+   "from": "ARN",
+   "plausible": true,
+   "to": "VIE"
+  },
+  "AUA97F": {
+   "from": "VIE",
+   "plausible": true,
+   "to": "OSL"
+  },
+  "AUL505": {
+   "from": "LED",
+   "plausible": true,
+   "to": "KGD"
+  },
+  "BCS3317": {
+   "from": "OSL",
+   "plausible": true,
+   "to": "LEJ"
+  },
+  "BEL1ZT": {
+   "from": "BRU",
+   "plausible": true,
+   "to": "CPH"
+  },
+  "BEL8CE": {
+   "from": "BRU",
+   "plausible": true,
+   "to": "BER"
+  },
+  "BTI8ED": {
+   "from": "MUC",
+   "plausible": true,
+   "to": "RIX"
+  },
+  "CAO3143": {
+   "from": "CTU",
+   "plausible": true,
+   "to": "FRA"
+  },
+  "CFG8KV": {
+   "from": "BER",
+   "plausible": true,
+   "to": "LPA"
+  },
+  "CHG502": {
+   "from": "LGG",
+   "plausible": true,
+   "to": "TLV"
+  },
+  "CKK203": {
+   "from": "PVG",
+   "plausible": true,
+   "to": "CDG"
+  },
+  "CSC9613": {
+   "from": "TFU",
+   "plausible": true,
+   "to": "FRA"
+  },
+  "CSG2689": {
+   "from": "CKG",
+   "plausible": true,
+   "to": "AMS"
+  },
+  "CTN284E": {
+   "from": "SPU",
+   "plausible": true,
+   "to": "CPH"
+  },
+  "CTN480": {
+   "from": "ZAG",
+   "plausible": true,
+   "to": "CPH"
+  },
+  "DLH4LX": {
+   "from": "OSL",
+   "plausible": true,
+   "to": "FRA"
+  },
+  "DLH6EN": {
+   "from": "CPH",
+   "plausible": true,
+   "to": "FRA"
+  },
+  "DLH6LK": {
+   "from": "MUC",
+   "plausible": true,
+   "to": "OSL"
+  },
+  "DLH6YW": {
+   "from": "MUC",
+   "plausible": true,
+   "to": "GOT"
+  },
+  "DLH894": {
+   "from": "FRA",
+   "plausible": true,
+   "to": "VNO"
+  },
+  "DLH9WF": {
+   "from": "MUC",
+   "plausible": true,
+   "to": "ARN"
+  },
+  "DNU61B": {
+   "from": "RNN",
+   "plausible": true,
+   "to": "BLL"
+  },
+  "EWG68N": {
+   "from": "HAM",
+   "plausible": true,
+   "to": "VIE"
+  },
+  "EZY26HM": {
+   "from": "HAM",
+   "plausible": true,
+   "to": "LGW"
+  },
+  "FIN1PM": {
+   "from": "HEL",
+   "plausible": true,
+   "to": "CPH"
+  },
+  "FIN20": {
+   "from": "DFW",
+   "plausible": true,
+   "to": "HEL"
+  },
+  "FIN26J": {
+   "from": "HEL",
+   "plausible": true,
+   "to": "HAM"
+  },
+  "FIN2AT": {
+   "from": "LHR",
+   "plausible": true,
+   "to": "HEL"
+  },
+  "FIN2EZ": {
+   "from": "GDN",
+   "plausible": true,
+   "to": "HEL"
+  },
+  "FIN67G": {
+   "from": "LJU",
+   "plausible": true,
+   "to": "HEL"
+  },
+  "FIN6TL": {
+   "from": "TRD",
+   "plausible": true,
+   "to": "HEL"
+  },
+  "FIN7HC": {
+   "from": "BER",
+   "plausible": true,
+   "to": "HEL"
+  },
+  "FLI450": {
+   "from": "FAE",
+   "plausible": true,
+   "to": "CPH"
+  },
+  "KLM46Z": {
+   "from": "BLL",
+   "plausible": true,
+   "to": "AMS"
+  },
+  "KLM52R": {
+   "from": "GOT",
+   "plausible": true,
+   "to": "AMS"
+  },
+  "KLM59U": {
+   "from": "AMS",
+   "plausible": true,
+   "to": "ARN"
+  },
+  "KLM65M": {
+   "from": "AMS",
+   "plausible": true,
+   "to": "OSL"
+  },
+  "KLM74A": {
+   "from": "OSL",
+   "plausible": true,
+   "to": "AMS"
+  },
+  "LHX9HP": {
+   "from": "ARN",
+   "plausible": true,
+   "to": "FRA"
+  },
+  "LHX9JC": {
+   "from": "MUC",
+   "plausible": true,
+   "to": "HEL"
+  },
+  "LOT3PK": {
+   "from": "MIA",
+   "plausible": true,
+   "to": "WAW"
+  },
+  "LOT4NC": {
+   "from": "WAW",
+   "plausible": true,
+   "to": "HAM"
+  },
+  "LOT57V": {
+   "from": "JFK",
+   "plausible": true,
+   "to": "WAW"
+  },
+  "LOT5NA": {
+   "from": "WAW",
+   "plausible": true,
+   "to": "BER"
+  },
+  "LOT7345": {
+   "from": "ARN",
+   "plausible": true,
+   "to": "SPU"
+  },
+  "NOZ1051": {
+   "from": "GDN",
+   "plausible": true,
+   "to": "OSL"
+  },
+  "NOZ1087": {
+   "from": "PLQ",
+   "plausible": true,
+   "to": "OSL"
+  },
+  "NOZ1874": {
+   "from": "OSL",
+   "plausible": true,
+   "to": "FCO"
+  },
+  "NOZ345": {
+   "from": "BOO",
+   "plausible": true,
+   "to": "OSL"
+  },
+  "NOZ3JH": {
+   "from": "BER",
+   "plausible": true,
+   "to": "OSL"
+  },
+  "NOZ5RK": {
+   "from": "OSL",
+   "plausible": true,
+   "to": "BUD"
+  },
+  "NOZ6CF": {
+   "from": "OSL",
+   "plausible": true,
+   "to": "EVE"
+  },
+  "NOZ96W": {
+   "from": "OSL",
+   "plausible": true,
+   "to": "PMI"
+  },
+  "NSZ3860": {
+   "from": "BLL",
+   "plausible": true,
+   "to": "FCO"
+  },
+  "NSZ3DA": {
+   "from": "BCN",
+   "plausible": true,
+   "to": "ARN"
+  },
+  "NSZ3LZ": {
+   "from": "ALC",
+   "plausible": true,
+   "to": "ARN"
+  },
+  "NSZ5380": {
+   "from": "ALC",
+   "plausible": true,
+   "to": "BLL"
+  },
+  "NSZ5UP": {
+   "from": "BCN",
+   "plausible": true,
+   "to": "BLL"
+  },
+  "NSZ8CM": {
+   "from": "PMI",
+   "plausible": true,
+   "to": "NYO"
+  },
+  "NSZ90Y": {
+   "from": "AGP",
+   "plausible": true,
+   "to": "ARN"
+  },
+  "NYX202": {
+   "from": "URE",
+   "plausible": true,
+   "to": "TLL"
+  },
+  "PGT459L": {
+   "from": "AYT",
+   "plausible": true,
+   "to": "AAL"
+  },
+  "PGT56HA": {
+   "from": "SAW",
+   "plausible": true,
+   "to": "ARN"
+  },
+  "QTR68T": {
+   "from": "SEA",
+   "plausible": true,
+   "to": "DOH"
+  },
+  "QTR91M": {
+   "from": "ARN",
+   "plausible": true,
+   "to": "DOH"
+  },
+  "RUK7547": {
+   "from": "POZ",
+   "plausible": true,
+   "to": "MAN"
+  },
+  "RYR12MA": {
+   "from": "OSL",
+   "plausible": true,
+   "to": "KTW"
+  },
+  "RYR14EX": {
+   "from": "CPH",
+   "plausible": true,
+   "to": "SOF"
+  },
+  "RYR14YY": {
+   "from": "ARN",
+   "plausible": true,
+   "to": "PSA"
+  },
+  "RYR1664": {
+   "from": "EMA",
+   "plausible": true,
+   "to": "RIX"
+  },
+  "RYR18EG": {
+   "from": "ARN",
+   "plausible": true,
+   "to": "BUD"
+  },
+  "RYR24YX": {
+   "from": "BZG",
+   "plausible": true,
+   "to": "STN"
+  },
+  "RYR34RH": {
+   "from": "VNO",
+   "plausible": true,
+   "to": "OSL"
+  },
+  "RYR4UL": {
+   "from": "BGY",
+   "plausible": true,
+   "to": "CPH"
+  },
+  "RYR5166": {
+   "from": "ALC",
+   "plausible": true,
+   "to": "GDN"
+  },
+  "RYR57AE": {
+   "from": "BZG",
+   "plausible": true,
+   "to": "BHX"
+  },
+  "RYR7QZ": {
+   "from": "STN",
+   "plausible": true,
+   "to": "BER"
+  },
+  "RYR8742": {
+   "from": "ARN",
+   "plausible": true,
+   "to": "TRS"
+  },
+  "RYR8PE": {
+   "from": "KRK",
+   "plausible": true,
+   "to": "ARN"
+  },
+  "RYR8V": {
+   "from": "TRF",
+   "plausible": true,
+   "to": "KRK"
+  },
+  "RYR9166": {
+   "from": "ARN",
+   "plausible": true,
+   "to": "BVA"
+  },
+  "RYR97BR": {
+   "from": "GOT",
+   "plausible": true,
+   "to": "PMI"
+  },
+  "RYR98FA": {
+   "from": "AGP",
+   "plausible": true,
+   "to": "GOT"
+  },
+  "RYR9JR": {
+   "from": "GDN",
+   "plausible": true,
+   "to": "MAN"
+  },
+  "SAS005": {
+   "from": "LLA",
+   "plausible": true,
+   "to": "ARN"
+  },
+  "SAS1208": {
+   "from": "AAL",
+   "plausible": true,
+   "to": "CPH"
+  },
+  "SAS1314": {
+   "from": "OSL",
+   "plausible": true,
+   "to": "AES"
+  },
+  "SAS1707": {
+   "from": "HEL",
+   "plausible": true,
+   "to": "CPH"
+  },
+  "SAS1797": {
+   "from": "TLL",
+   "plausible": true,
+   "to": "CPH"
+  },
+  "SAS2182": {
+   "from": "AGH",
+   "plausible": true,
+   "to": "ARN"
+  },
+  "SAS21M": {
+   "from": "HAM",
+   "plausible": true,
+   "to": "CPH"
+  },
+  "SAS252": {
+   "from": "BGO",
+   "plausible": true,
+   "to": "OSL"
+  },
+  "SAS257": {
+   "from": "OSL",
+   "plausible": true,
+   "to": "BGO"
+  },
+  "SAS2837": {
+   "from": "CPH",
+   "plausible": true,
+   "to": "LPA"
+  },
+  "SAS29Z": {
+   "from": "HAM",
+   "plausible": true,
+   "to": "ARN"
+  },
+  "SAS351": {
+   "from": "TRD",
+   "plausible": true,
+   "to": "OSL"
+  },
+  "SAS4016": {
+   "from": "SVG",
+   "plausible": true,
+   "to": "OSL"
+  },
+  "SAS404": {
+   "from": "CPH",
+   "plausible": true,
+   "to": "ARN"
+  },
+  "SAS4083": {
+   "from": "EVE",
+   "plausible": true,
+   "to": "OSL"
+  },
+  "SAS4107": {
+   "from": "BOO",
+   "plausible": true,
+   "to": "OSL"
+  },
+  "SAS41K": {
+   "from": "ARN",
+   "plausible": true,
+   "to": "CPH"
+  },
+  "SAS43C": {
+   "from": "OSL",
+   "plausible": true,
+   "to": "CPH"
+  },
+  "SAS4412": {
+   "from": "OSL",
+   "plausible": true,
+   "to": "TOS"
+  },
+  "SAS452": {
+   "from": "CPH",
+   "plausible": true,
+   "to": "OSL"
+  },
+  "SAS4733": {
+   "from": "OSL",
+   "plausible": true,
+   "to": "SPU"
+  },
+  "SAS48P": {
+   "from": "GOT",
+   "plausible": true,
+   "to": "CPH"
+  },
+  "SAS57M": {
+   "from": "OSL",
+   "plausible": true,
+   "to": "LPA"
+  },
+  "SAS63Z": {
+   "from": "ARN",
+   "plausible": true,
+   "to": "LIN"
+  },
+  "SAS69P": {
+   "from": "CPH",
+   "plausible": true,
+   "to": "PMI"
+  },
+  "SAS71L": {
+   "from": "ARN",
+   "plausible": true,
+   "to": "GOT"
+  },
+  "SAS7301": {
+   "from": "AES",
+   "plausible": true,
+   "to": "CHQ"
+  },
+  "SAS7381": {
+   "from": "EVE",
+   "plausible": true,
+   "to": "CHQ"
+  },
+  "SAS7469": {
+   "from": "KSU",
+   "plausible": true,
+   "to": "LPA"
+  },
+  "SAS7882": {
+   "from": "SZG",
+   "plausible": true,
+   "to": "ARN"
+  },
+  "SAS99A": {
+   "from": "TRD",
+   "plausible": true,
+   "to": "CPH"
+  },
+  "SAZ61": {
+   "from": "ZRH",
+   "plausible": false,
+   "to": "TFS"
+  },
+  "SVR371": {
+   "from": "DME",
+   "plausible": true,
+   "to": "KGD"
+  },
+  "SVR391": {
+   "from": "LED",
+   "plausible": false,
+   "to": "KGD"
+  },
+  "SWR2WX": {
+   "from": "CPH",
+   "plausible": true,
+   "to": "ZRH"
+  },
+  "SWR3GT": {
+   "from": "ZRH",
+   "plausible": true,
+   "to": "ARN"
+  },
+  "SXS1QZ": {
+   "from": "CPH",
+   "plausible": true,
+   "to": "AYT"
+  },
+  "THY1YM": {
+   "from": "HAM",
+   "plausible": true,
+   "to": "IST"
+  },
+  "THY5AW": {
+   "from": "CPH",
+   "plausible": true,
+   "to": "IST"
+  },
+  "THY8MT": {
+   "from": "IST",
+   "plausible": true,
+   "to": "LAX"
+  },
+  "TKJ7FK": {
+   "from": "SAW",
+   "plausible": true,
+   "to": "ARN"
+  },
+  "UAL963": {
+   "from": "BER",
+   "plausible": true,
+   "to": "EWR"
+  },
+  "VLG2EC": {
+   "from": "BCN",
+   "plausible": true,
+   "to": "CPH"
+  },
+  "VLG3XB": {
+   "from": "HAM",
+   "plausible": true,
+   "to": "BCN"
+  },
+  "WIF1406": {
+   "from": "BGO",
+   "plausible": true,
+   "to": "OSL"
+  },
+  "WIF36E": {
+   "from": "OSL",
+   "plausible": true,
+   "to": "SDN"
+  },
+  "WIF5FA": {
+   "from": "TOS",
+   "plausible": true,
+   "to": "TRF"
+  },
+  "WIF9B": {
+   "from": "TOS",
+   "plausible": true,
+   "to": "BOO"
+  },
+  "WUK7BU": {
+   "from": "LTN",
+   "plausible": true,
+   "to": "POZ"
+  },
+  "WZZ24MJ": {
+   "from": "VNO",
+   "plausible": true,
+   "to": "BLL"
+  },
+  "WZZ2779": {
+   "from": "BGO",
+   "plausible": true,
+   "to": "GDN"
+  },
+  "WZZ361": {
+   "from": "TRD",
+   "plausible": true,
+   "to": "GDN"
+  },
+  "WZZ3EA": {
+   "from": "BER",
+   "plausible": true,
+   "to": "SKP"
+  },
+  "WZZ5SA": {
+   "from": "GDN",
+   "plausible": true,
+   "to": "AES"
+  },
+  "WZZ95PF": {
+   "from": "GDN",
+   "plausible": true,
+   "to": "HAM"
+  }
+ },
+ "source": "adsb.im/api/0/routeset, 2026-09-26, for fixtures/sweden.json"
+}

@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# The simulator agreed to 57600 and heard the Atari's HELLO after it.
+log="$1/sim.log"
+grep -q "<- SETBAUD" "$log" && grep -q "link: 57600 baud" "$log" || {
+    echo "t_port: no switch to 57600 in the simulator's log" >&2; cat "$log" >&2; exit 1; }
+[ "$(sed -n '/link: 57600 baud/,$p' "$log" | grep -c '<- HELLO')" -ge 1 ] || {
+    echo "t_port: no HELLO after the switch" >&2; exit 1; }
+grep -q "back to 19200" "$log" && { echo "t_port: the simulator fell back to 19200" >&2; exit 1; }
+exit 0

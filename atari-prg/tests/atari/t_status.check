@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""Render t_status.c's bar on the host and compare the whole screen."""
+import os
+import sys
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(root / "tools"))
+import fontref  # noqa: E402
+import scr2png  # noqa: E402
+import scrdump  # noqa: E402
+
+res = os.environ["RUN_RES"]
+out = root / "build" / "hatari-out" / f"t_status-{res}"
+scr = scrdump.load(out / "SCREEN.BIN")
+(out / "screen.png").write_bytes(scr2png.to_png(scr))
+font = fontref.Font(out / "FONT.BIN")
+W, H = scr.width, scr.height
+import sceneref  # noqa: E402
+
+pen = sceneref.pens(scr.rez)
+C_BG, C_LABEL, C_STATUS = 0, 4, 7
+want = [[1] * W for _ in range(H)]
+
+
+def put(x, y, c):
+    if 0 <= x < W and 0 <= y < H:
+        want[y][x] = c
+
+
+h = font.height + 2
+y = H - h
+for yy in range(y, H):
+    for x in range(W):
+        want[yy][x] = pen(C_BG)
+for x in range(W):
+    want[y][x] = pen(C_LABEL)
+right = "23 AC  4s  |"
+rx = W - 8 * len(right) - 4
+font.draw(put, rx, y + 2, right, pen(C_STATUS))
+msg = "Online: Hemma 192.168.1.42 and a much longer tail that cannot fit"
+room = (rx - 4 - 8) // 8
+font.draw(put, 4, y + 2, msg[:min(room, 64)], pen(C_STATUS))   # status_t.msg holds 64
+
+# Hatari runs a Mega STE: the _MCH cookie gives the 4-bit-a-gun shades
+def ste(r, g, b):
+    gun = lambda v: (v >> 1) | (v & 1) << 3
+    return gun(r) << 8 | gun(g) << 4 | gun(b)
+
+
+shades = [ste(0, 5, 13), ste(5, 11, 4), ste(3, 9, 2), ste(11, 15, 15)]
+want_pal = {0: shades, 1: shades[:2]}.get(scr.rez, [])
+if scr.palette[:len(want_pal)] != want_pal:
+    print(f"t_status ({res}): palette {[hex(c) for c in scr.palette[:4]]}, "
+          f"want STE {[hex(c) for c in want_pal]}", file=sys.stderr)
+    sys.exit(1)
+
+diff = [(x, yy) for yy in range(H) for x in range(W) if scr.pixels[yy][x] != want[yy][x]]
+if diff:
+    x, yy = diff[0]
+    print(f"t_status ({res}): {len(diff)} pixels differ, first ({x},{yy}) "
+          f"got {scr.pixels[yy][x]} want {want[yy][x]}", file=sys.stderr)
+    sys.exit(1)

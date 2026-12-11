@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# The simulator saw each command the Atari sent.
+io="$1"
+for cmd in HELLO SETCENTER SCAN; do
+    grep -q "<- $cmd" "$io/sim.log" || { echo "simulator never saw $cmd" >&2; cat "$io/sim.log" >&2; exit 1; }
+done

@@ -1,0 +1,187 @@
+<title>ESP32 to Mega STE Wiring</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root {
+  --bg: #eceef1;
+  --panel: #f8f9fa;
+  --ink: #1a1e23;
+  --muted: #5a6470;
+  --line: #c9cfd6;
+  --accent: #b3261e;
+  --w-pwr: #c2261d;
+  --w-gnd: #3b4148;
+  --w-tx: #d2650a;
+  --w-rx: #1f64b0;
+  --warn-bg: #fbe9e7;
+  --warn-ink: #7a1a14;
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #15181c; --panel: #1d2126; --ink: #e6e9ed; --muted: #9aa4af; --line: #343a42;
+    --accent: #ff6b5e; --w-pwr: #ff6b5e; --w-gnd: #aab2bc; --w-tx: #ff9f43; --w-rx: #5ea8ff;
+    --warn-bg: #3a1c19; --warn-ink: #ffc2bb;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #15181c; --panel: #1d2126; --ink: #e6e9ed; --muted: #9aa4af; --line: #343a42;
+  --accent: #ff6b5e; --w-pwr: #ff6b5e; --w-gnd: #aab2bc; --w-tx: #ff9f43; --w-rx: #5ea8ff;
+  --warn-bg: #3a1c19; --warn-ink: #ffc2bb;
+}
+body { background: var(--bg); color: var(--ink); font: 15px/1.6 var(--sans); padding: 32px 16px 64px; }
+main { max-width: 880px; margin: 0 auto; display: grid; gap: 40px; }
+h1, h2 { text-wrap: balance; line-height: 1.2; margin: 0; }
+h1 { font-size: 30px; font-weight: 600; }
+h2 { font-size: 20px; font-weight: 600; }
+p { margin: 0; max-width: 66ch; }
+section { display: grid; gap: 14px; }
+.eyebrow { font: 500 12px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+header { display: grid; gap: 10px; }
+.spec { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.spec span { font: 13px var(--mono); border: 1px solid var(--line); padding: 2px 8px; border-radius: 4px; background: var(--panel); }
+code, .mono { font-family: var(--mono); font-size: .92em; }
+.warn { background: var(--warn-bg); color: var(--warn-ink); padding: 14px 16px; border-radius: 6px; max-width: none; }
+.warn strong { color: inherit; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; min-width: 560px; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 9px 12px 9px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 500 12px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+td.req { font: 12px var(--mono); color: var(--muted); white-space: nowrap; }
+.sw { display: inline-block; width: 22px; height: 4px; border-radius: 2px; vertical-align: middle; margin-right: 8px; }
+.diagram { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
+.diagram svg { display: block; width: 100%; min-width: 640px; height: auto; }
+ol.steps { margin: 0; padding-left: 22px; display: grid; gap: 10px; max-width: 70ch; }
+ol.steps li::marker { font-family: var(--mono); color: var(--muted); }
+a { color: var(--accent); }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+</style>
+
+<main>
+  <header>
+    <div class="eyebrow">Mega STE ADS-B radar · hardware</div>
+    <h1>ESP32 to Mega STE wiring</h1>
+    <p>What to buy and how to connect the ESP32 to the Mega STE's serial port. The ESP32 fetches aircraft from adsb.lol over WiFi and sends them to the Atari over RS-232.</p>
+    <div class="spec"><span>19200 or 57600 baud</span><span>8N1</span><span>no flow control</span><span>3 wires to the Atari</span></div>
+  </header>
+
+  <p class="warn"><strong>Never wire the ESP32 straight to the Atari.</strong> The Mega STE's serial port uses real RS-232 levels, swinging to about ±12 V. The ESP32's pins tolerate 3.3 V. The MAX3232 translates between the two. Buy a <em>MAX3232</em>, not a MAX232: the MAX232 needs 5 V and would send 5 V back into the ESP32.</p>
+
+  <section>
+    <h2>Shopping list</h2>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Part</th><th>Search for</th><th>Notes</th><th></th></tr></thead>
+        <tbody>
+          <tr><td>ESP32 board</td><td class="mono">ESP32-DevKitC WROOM-32</td><td>Any classic ESP32 DevKit (30 or 38 pin) works. Avoid WROVER modules: they use GPIO16/17 for PSRAM. For maps stored on the ESP32 (planned), take a 16 MB one: <span class="mono">ESP32-DevKitC-32E N16</span>.</td><td class="req">required</td></tr>
+          <tr><td>RS-232 level shifter</td><td class="mono">MAX3232 RS232 to TTL module</td><td>Pick the version with a 4-pin header on the logic side. A DB9 on the other side is fine; you will wire to its solder pads or the chip pins instead.</td><td class="req">required</td></tr>
+          <tr><td>Port connector</td><td class="mono">DB9 female screw terminal breakout</td><td>Modem 1 and Modem 2 are both 9-pin, male on the Atari, with the same pinout. The screw-terminal kind needs no soldering. A MAX3232 module that already has a DB9 female may plug straight in.</td><td class="req">required</td></tr>
+          <tr><td>Jumper wires</td><td class="mono">Dupont female–female</td><td>Seven are enough. Any colours will do.</td><td class="req">required</td></tr>
+          <tr><td>USB power</td><td class="mono">5 V 1 A USB charger + cable</td><td>Micro-USB or USB-C depending on the board. The same cable flashes the firmware.</td><td class="req">required</td></tr>
+          <tr><td>Multimeter</td><td>any</td><td>Used for the voltage checks below before anything touches the Atari.</td><td class="req">recommended</td></tr>
+          <tr><td>DB9 extension</td><td class="mono">DB9 male–female straight cable</td><td>Keeps the breakout on the desk and takes strain off the Atari's port.</td><td class="req">optional</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>Connections</h2>
+    <p>The Atari is the terminal side (DTE). On its 9-pin ports it receives on pin 2, transmits on pin 3, and pin 5 is ground. The ESP32 uses UART2, leaving UART0 free for USB flashing and debug output.</p>
+    <div class="diagram scroll">
+      <svg viewBox="0 0 860 300" role="img" aria-label="Wiring diagram: ESP32 to MAX3232 to DB9 on the Atari">
+        <style>
+          .box { fill: var(--bg); stroke: var(--line); stroke-width: 1.5; }
+          .ttl { font: 600 15px var(--sans); fill: var(--ink); }
+          .sub { font: 12px var(--mono); fill: var(--muted); }
+          .pin { font: 13px var(--mono); fill: var(--ink); }
+          .wire { fill: none; stroke-width: 3; stroke-linecap: round; }
+          .dot { stroke: none; }
+        </style>
+        <rect class="box" x="20" y="30" width="190" height="240" rx="8"/>
+        <text class="ttl" x="36" y="56">ESP32 DevKitC</text>
+        <text class="sub" x="36" y="74">3.3 V logic</text>
+        <rect class="box" x="335" y="30" width="190" height="240" rx="8"/>
+        <text class="ttl" x="351" y="56">MAX3232 module</text>
+        <text class="sub" x="351" y="74">logic ⇄ ±RS-232</text>
+        <rect class="box" x="650" y="30" width="190" height="240" rx="8"/>
+        <text class="ttl" x="666" y="56">DB9 female</text>
+        <text class="sub" x="666" y="74">→ Atari Modem 1 or 2</text>
+
+        <text class="pin" x="200" y="115" text-anchor="end">3V3</text>
+        <text class="pin" x="200" y="155" text-anchor="end">GND</text>
+        <text class="pin" x="200" y="195" text-anchor="end">GPIO17 TX2</text>
+        <text class="pin" x="200" y="235" text-anchor="end">GPIO16 RX2</text>
+
+        <text class="pin" x="345" y="115">VCC</text>
+        <text class="pin" x="345" y="155">GND</text>
+        <text class="pin" x="345" y="195">T1IN</text>
+        <text class="pin" x="345" y="235">R1OUT</text>
+        <text class="pin" x="515" y="155" text-anchor="end">GND</text>
+        <text class="pin" x="515" y="195" text-anchor="end">T1OUT</text>
+        <text class="pin" x="515" y="235" text-anchor="end">R1IN</text>
+
+        <text class="pin" x="660" y="155">5  GND</text>
+        <text class="pin" x="660" y="195">2  RxD (in)</text>
+        <text class="pin" x="660" y="235">3  TxD (out)</text>
+
+        <path class="wire" style="stroke:var(--w-pwr)" d="M210 110 H335"/>
+        <path class="wire" style="stroke:var(--w-gnd)" d="M210 150 H335"/>
+        <path class="wire" style="stroke:var(--w-tx)" d="M210 190 H335"/>
+        <path class="wire" style="stroke:var(--w-rx)" d="M210 230 H335"/>
+        <path class="wire" style="stroke:var(--w-gnd)" d="M525 150 H650"/>
+        <path class="wire" style="stroke:var(--w-tx)" d="M525 190 H650"/>
+        <path class="wire" style="stroke:var(--w-rx)" d="M525 230 H650"/>
+
+        <path style="fill:var(--w-tx)" d="M322 184 l12 6 l-12 6z"/>
+        <path style="fill:var(--w-tx)" d="M637 184 l12 6 l-12 6z"/>
+        <path style="fill:var(--w-rx)" d="M223 224 l-12 6 l12 6z"/>
+        <path style="fill:var(--w-rx)" d="M538 224 l-12 6 l12 6z"/>
+      </svg>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>From</th><th>To</th><th>Signal</th></tr></thead>
+        <tbody>
+          <tr><td><span class="sw" style="background:var(--w-pwr)"></span>ESP32 <code>3V3</code></td><td>MAX3232 <code>VCC</code></td><td>Power the module from 3.3 V, never 5 V, so its logic outputs stay at 3.3 V.</td></tr>
+          <tr><td><span class="sw" style="background:var(--w-gnd)"></span>ESP32 <code>GND</code></td><td>MAX3232 <code>GND</code></td><td>Common ground</td></tr>
+          <tr><td><span class="sw" style="background:var(--w-tx)"></span>ESP32 <code>GPIO17</code></td><td>MAX3232 <code>T1IN</code></td><td>ESP32 transmit, logic level</td></tr>
+          <tr><td><span class="sw" style="background:var(--w-rx)"></span>MAX3232 <code>R1OUT</code></td><td>ESP32 <code>GPIO16</code></td><td>ESP32 receive, logic level</td></tr>
+          <tr><td><span class="sw" style="background:var(--w-tx)"></span>MAX3232 <code>T1OUT</code></td><td>DB9 pin <code>2</code></td><td>Into the Atari's RxD</td></tr>
+          <tr><td><span class="sw" style="background:var(--w-rx)"></span>DB9 pin <code>3</code></td><td>MAX3232 <code>R1IN</code></td><td>From the Atari's TxD</td></tr>
+          <tr><td><span class="sw" style="background:var(--w-gnd)"></span>MAX3232 <code>GND</code></td><td>DB9 pin <code>5</code></td><td>Signal ground</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Leave every other DB9 pin unconnected. The link runs without flow control, so DCD (1), DTR (4), RTS (7) and CTS (8) are not used.</p>
+    <p>Cheap modules label their logic pins <code>TXD</code>/<code>RXD</code> inconsistently. Some mean “connect to the MCU's TX”, others mean “the module transmits here”. Use the voltage checks below to find out which is which.</p>
+  </section>
+
+  <section>
+    <h2>Bring-up checks</h2>
+    <ol class="steps">
+      <li>Power the ESP32 from USB with only the module attached. Measure <code>VCC</code> to <code>GND</code> on the module: expect 3.3 V.</li>
+      <li>With nothing driving it, <code>T1OUT</code> idles at about −5.5 V against <code>GND</code>. That identifies the module's RS-232 output. <code>R1OUT</code> idles at about +3.3 V.</li>
+      <li>Loopback: jumper <code>T1OUT</code> to <code>R1IN</code>, flash an echo sketch on UART2 at 19200 baud, and confirm what you send comes back. Remove the jumper.</li>
+      <li>With the Atari on and nothing plugged in, measure the port's pin 3 to pin 5: expect about −12 V. That confirms which pin is the Atari's TxD.</li>
+      <li>Switch both machines off, plug the DB9 into the port, then power up.</li>
+      <li>On the Atari, open the RS-232 settings in the Control Panel and set the port to 19200 baud, 8 data bits, no parity, 1 stop bit, no handshake.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Which port</h2>
+    <p>Either serial port works; cable the ESP32 to one of them. At start ADSB.PRG says hello on Modem 2, then Modem 1, taking turns until the ESP32 answers. The Settings dialog (<code>S</code>) shows which port it found and the speed.</p>
+    <ul>
+      <li><strong>Modem 2</strong>, 9-pin, the SCC chip: the two sides switch from 19200 to <strong>57600 baud</strong> once they have found each other. That speed matters for loading maps from the ESP32 (planned); live traffic is fine at either speed.</li>
+      <li><strong>Modem 1</strong>, 9-pin, the MFP chip: <strong>19200 baud</strong>, its most without a hardware modification.</li>
+    </ul>
+  </section>
+
+  <section id="modem2">
+    <h2>Modem 2</h2>
+    <p>Modem 2 has the same 9-pin connector and pinout as Modem 1, so the wiring above fits either port. (Checked on the user's machine 2026-12-02: Modem 1, Modem 2 and Serial 2 are all 9-pin.)</p>
+  </section>
+</main>

@@ -1,0 +1,34 @@
+#!/usr/bin/env python3
+"""The arrow at the bottom right corner over t_mouse.c's stripes, and
+nothing left of it at (100, 50)."""
+import os
+import sys
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(root / "tools"))
+import sceneref as sr  # noqa: E402
+import scr2png  # noqa: E402
+import scrdump  # noqa: E402
+
+res = os.environ["RUN_RES"]
+out = root / "build" / "hatari-out" / f"t_mouse-{res}"
+scr = scrdump.load(out / "ARROW.BIN")
+(out / "arrow.png").write_bytes(scr2png.to_png(scr))
+W, H = scr.width, scr.height
+maxc = (1 << scr.planes) - 1
+want = [[(x // 20) % (maxc + 1) for x in range(W)] for _ in range(H)]
+
+
+def put(x, y, c):
+    if 0 <= x < W and 0 <= y < H:
+        want[y][x] = c
+
+
+sr.draw_cursor(put, W - 5, H - 7, scr.rez, W, H)
+diff = [(x, y) for y in range(H) for x in range(W) if scr.pixels[y][x] != want[y][x]]
+if diff:
+    x, y = diff[0]
+    print(f"t_mouse ({res}): {len(diff)} pixels differ, first ({x},{y}) got {scr.pixels[y][x]} "
+          f"want {want[y][x]}", file=sys.stderr)
+    sys.exit(1)

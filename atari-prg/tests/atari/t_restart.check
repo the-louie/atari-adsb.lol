@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# The simulator restarted, and the program asked for its CONFIG and sent
+# its area again after the restart.
+log="$1/sim.log"
+grep -q "restart: back to the start-up area" "$log" || { echo "t_restart: the simulator never restarted" >&2; exit 1; }
+after=$(sed -n '/restart: back to the start-up area/,$p' "$log")
+echo "$after" | grep -q "<- GETCONFIG" || { echo "t_restart: no CMD_GETCONFIG after the restart" >&2; exit 1; }
+echo "$after" | grep -q "<- SETAREA" || { echo "t_restart: no CMD_SETAREA after the restart" >&2; exit 1; }

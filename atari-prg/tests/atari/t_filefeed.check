@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# The simulator saw the program's hello through ESP32.OUT.
+grep -q "<- HELLO" "$1/sim.log" || { echo "simulator never saw CMD_HELLO" >&2; cat "$1/sim.log" >&2; exit 1; }

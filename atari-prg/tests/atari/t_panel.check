@@ -1,0 +1,55 @@
+#!/usr/bin/env python3
+"""Draw t_panel.c's two aircraft panels with tools/sceneref.py and compare."""
+import os
+import sys
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(root / "tools"))
+import fontref  # noqa: E402
+import mapref  # noqa: E402
+import projref  # noqa: E402
+import sceneref as sr  # noqa: E402
+import scr2png  # noqa: E402
+import scrdump  # noqa: E402
+
+res = os.environ["RUN_RES"]
+out = root / "build" / "hatari-out" / f"t_panel-{res}"
+small = fontref.Font(out / "SMALL.BIN")
+x, y = projref.Proj(59329300, 18068600, 100).point(59648490, 17928829)
+AIRCRAFT = {
+    "SAS.BIN": ({"icao": 0x4ACA12, "cs": "SAS1432", "type": "A20N", "x": x, "y": y, "alt": 1440,
+                 "trk": 192, "gs": 113, "flags": sr.AF_MLAT, "vrate": 12, "has_ll": True,
+                 "lat6": 59648490, "lon6": 17928829, "seen": 1000, "reg": "SE-ROH", "squawk": 1234,
+                 "route": ("ARN", "CDG")},
+                1000 + 3 * 200),
+    "GND.BIN": ({"icao": 0x00BEEF, "cs": "", "type": "C172", "x": -1000, "y": 1000, "alt": 0,
+                 "trk": 64, "gs": 3, "flags": sr.AF_GROUND | sr.AF_EMERGENCY, "vrate": -5,
+                 "has_ll": False, "seen": 1200}, 1200 + 61 * 200),
+}
+errors = []
+for dump, (a, now) in AIRCRAFT.items():
+    scr = scrdump.load(out / dump)
+    (out / (dump.split(".")[0].lower() + ".png")).write_bytes(scr2png.to_png(scr))
+    W, H = scr.width, scr.height
+    pw = W >> 2
+    view = mapref.View(2 if scr.rez == 1 else 1, pw, 0, W - pw, H - 10, 0, 0, 2000)
+    pen = sr.pens(scr.rez)
+    want = [[0] * W for _ in range(H)]
+
+    def put(px, py, c):
+        if 0 <= px < W and 0 <= py < H:
+            want[py][px] = c
+
+    def get(px, py):
+        return want[py][px] if 0 <= px < W and 0 <= py < H else 0
+    sr.draw_panel(put, pen, W, view.ah)
+    sr.draw_details(put, small, pen, W, view.ah, a, view, 100, now, get)
+    diff = [(px, py) for py in range(H) for px in range(W) if scr.pixels[py][px] != want[py][px]]
+    if diff:
+        px, py = diff[0]
+        errors.append(f"{dump}: {len(diff)} pixels differ, first ({px},{py}) got {scr.pixels[py][px]} "
+                      f"want {want[py][px]}")
+if errors:
+    print(f"t_panel ({res}): " + "; ".join(errors), file=sys.stderr)
+    sys.exit(1)

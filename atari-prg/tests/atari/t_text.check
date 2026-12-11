@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""Render t_text.c's strings with the dumped TOS font and compare."""
+import os
+import sys
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(root / "tools"))
+import fontref  # noqa: E402
+import scr2png  # noqa: E402
+import scrdump  # noqa: E402
+
+res = os.environ["RUN_RES"]
+out = root / "build" / "hatari-out" / f"t_text-{res}"
+scr = scrdump.load(out / "SCREEN.BIN")
+(out / "screen.png").write_bytes(scr2png.to_png(scr))
+big = fontref.Font(out / "FONT.BIN")
+small = fontref.Font(out / "SMALL.BIN")
+W, H = scr.width, scr.height
+maxc = (1 << scr.planes) - 1
+want = [[0] * W for _ in range(H)]
+for x in range(W):
+    want[60][x] = 1
+
+
+def put(x, y, c):
+    if 0 <= x < W and 0 <= y < H:
+        want[y][x] = c
+
+
+def get(x, y):
+    return want[y][x]
+
+
+def draw(x, y, text, fg, bg=None, font=big, ored=False):
+    font.draw(put, x, y, text, fg, bg, get=get if ored else None)
+
+
+draw(0, 0, "SAS1432 FL360", 1)
+draw(3, 20, "Hej! g~{}", maxc)
+draw(13, 40, "abc 123", 1)
+draw(21, 56, "OPAQUE", maxc, 0)
+draw(-5, 80, "LEFT", 1)
+draw(W - 12, 80, "RIGHT", 1, maxc)
+draw(40, -3, "TOP", 1)
+draw(40, H - 5, "BOTTOM", 1)
+draw(100, 100, "\x01\x7f\xe9", 1)
+draw(3, 120, "SAS1432 FL360 g~", 1, font=small)
+draw(17, 130, "OPAQUE", maxc, 0, font=small)
+draw(32, 140, "ORED", maxc, font=small, ored=True)
+draw(-4, 150, "LEFT", 1, font=small)
+draw(W - 10, 150, "RIGHT", 1, maxc, font=small)
+draw(60, H - 3, "BOTTOM", 1, font=small)
+if small.width != (8 if scr.rez == 2 else 6):
+    sys.exit(f"t_text ({res}): small font width {small.width}")
+
+inked = sum(v != 0 for row in want for v in row) - W
+diff = [(x, y) for y in range(H) for x in range(W) if scr.pixels[y][x] != want[y][x]]
+if diff or inked < 500:
+    x, y = diff[0] if diff else (0, 0)
+    print(f"t_text ({res}): {len(diff)} pixels differ (first ({x},{y}) got "
+          f"{scr.pixels[y][x]} want {want[y][x]}); {inked} glyph pixels", file=sys.stderr)
+    sys.exit(1)

@@ -1,0 +1,44 @@
+#!/usr/bin/env python3
+"""Redraw t_ui.c's dialog with tools/sceneref.UI and compare."""
+import os
+import sys
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(root / "tools"))
+import fontref  # noqa: E402
+import sceneref as sr  # noqa: E402
+import scr2png  # noqa: E402
+import scrdump  # noqa: E402
+
+res = os.environ["RUN_RES"]
+out = root / "build" / "hatari-out" / f"t_ui-{res}"
+scr = scrdump.load(out / "SCREEN.BIN")
+(out / "screen.png").write_bytes(scr2png.to_png(scr))
+font = fontref.Font(out / "FONT.BIN")
+W, H = scr.width, scr.height
+want = [[1] * W for _ in range(H)]
+
+
+def put(x, y, c):
+    if 0 <= x < W and 0 <= y < H:
+        want[y][x] = c
+
+
+ui = sr.UI(put, font, sr.pens(scr.rez), 2 if scr.rez == 1 else 1)
+lh, w = ui.lh, W - 40
+y = ui.box(20, 10, w, H - 30, "WiFi networks")
+ui.list(24, y, w - 8, 4, 2, 1, 2, ["Hemma", "Grannen 5G", "Office-WPA3", "Cafe Gratis"],
+        ["-48", "-71 WPA3", None, "open"])
+text = "correct horse battery staple and more"
+ui.field(24, y + 2 * lh + 6, 120, text, True)
+ui.field(24, y + 3 * lh + 14, 120, text, False)
+ui.buttons(24, y + 4 * lh + 22, ["Connect", "Cancel"], 0)
+ui.busy(W - 40, 30, 3)
+
+diff = [(x, yy) for yy in range(H) for x in range(W) if scr.pixels[yy][x] != want[yy][x]]
+if diff:
+    x, yy = diff[0]
+    print(f"t_ui ({res}): {len(diff)} pixels differ, first ({x},{yy}) "
+          f"got {scr.pixels[yy][x]} want {want[yy][x]}", file=sys.stderr)
+    sys.exit(1)

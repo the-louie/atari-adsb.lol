@@ -1,0 +1,97 @@
+#!/usr/bin/env python3
+"""flightradar: feed the flight radar program (ADSB.PRG) on the Mega STE from a Raspberry Pi.
+
+Runs on a Raspberry Pi in place of the ESP32: fetches live positions from adsb.lol and speaks
+the program's serial protocol on the Pi's serial port (19200 baud, the program's own speed).
+The work is done by the ESP32 simulator (utils/sim/esp32sim.py in this repository, or a copy
+next to this file); this wrapper picks the port, the live source and the maps.
+
+    flightradar            live traffic until Ctrl-C; one line per update
+    flightradar --replay   a recorded scene instead of live data
+    flightradar -q         quiet
+
+Environment:
+    FLIGHTRADAR_PORT   serial port (default /dev/ttyAMA0, the UART on GPIO 14/15)
+    FLIGHTRADAR_LOCK   optional lock file, shared with any other program that uses the same port
+
+Start ADSB.PRG on the Atari first or after: the program finds the feed by itself.
+Wiring and set-up: README.md next to this file.
+"""
+import fcntl
+import os
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+
+
+def only_reachable():
+    """adsb.lol has several servers and one of them may not answer from here (seen 2026-12-03:
+    one of three; every third fetch hung until its timeout).  Give the fetches only the
+    addresses that complete a TLS handshake within a few seconds; checked again every ten minutes."""
+    import socket
+    import ssl
+    import time
+    real = socket.getaddrinfo
+    seen = {}                                   # address -> (checked at, reachable)
+
+    def ok(host, sockaddr):
+        t, good = seen.get(sockaddr[0], (0, False))
+        if time.time() - t > 600:
+            try:                                # the bad one accepts the connection and then
+                c = socket.create_connection(sockaddr[:2], timeout=2)   # says nothing: test TLS
+                c.settimeout(3)
+                ssl.create_default_context().wrap_socket(c, server_hostname=host).close()
+                good = True
+            except OSError:
+                good = False
+            seen[sockaddr[0]] = (time.time(), good)
+        return good
+
+    def getaddrinfo(host, port, family=0, type=0, proto=0, flags=0):
+        found = real(host, port, socket.AF_INET, type, proto, flags)
+        if port not in (443, "443", "https") or len(found) < 2:
+            return found
+        return [f for f in found if ok(host, f[4])] or found
+
+    socket.getaddrinfo = getaddrinfo
+
+
+def main():
+    args = sys.argv[1:]
+    if "-h" in args or "--help" in args:
+        print(__doc__)
+        return 0
+    lockpath = os.environ.get("FLIGHTRADAR_LOCK")
+    if lockpath:
+        os.makedirs(os.path.dirname(os.path.abspath(lockpath)), exist_ok=True)
+        lock = open(lockpath, "w")              # held until the process ends
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            print(f"flightradar: the serial port is in use ({lockpath} is locked)", file=sys.stderr)
+            return 1
+    port = os.environ.get("FLIGHTRADAR_PORT", "/dev/ttyAMA0")
+    sim = ["esp32sim.py", "--serial", port, "--baud", "19200"]
+    if (HERE / "maps").is_dir():
+        sim += ["--maps", str(HERE / "maps")]
+    if "--replay" in args:
+        args.remove("--replay")
+    else:
+        sim.append("--live")
+    if "-q" in args:
+        args.remove("-q")
+    else:
+        sim.append("-v")
+    only_reachable()
+    for d in (HERE, HERE.parent / "utils" / "sim"):     # a copy next to this file wins
+        if (d / "esp32sim.py").is_file():
+            sys.path.insert(0, str(d))
+            break
+    sys.argv = sim + args
+    import esp32sim
+    return esp32sim.main()
+
+
+if __name__ == "__main__":
+    sys.exit(main() or 0)

@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+"""Redraw t_acdraw.c's traffic on the host and compare pixel for pixel."""
+import os
+import struct
+import sys
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(root / "tools"))
+import fontref  # noqa: E402
+import mapref  # noqa: E402
+import sceneref as sr  # noqa: E402
+import scr2png  # noqa: E402
+import scrdump  # noqa: E402
+
+res = os.environ["RUN_RES"]
+out = root / "build" / "hatari-out" / f"t_acdraw-{res}"
+scr = scrdump.load(out / "SCREEN.BIN")
+(out / "screen.png").write_bytes(scr2png.to_png(scr))
+font = fontref.Font(out / "FONT.BIN")
+small = fontref.Font(out / "SMALL.BIN")
+edge_x = struct.unpack(">h", (out / "EDGE.BIN").read_bytes())[0]
+W, H = scr.width, scr.height
+aspect = 2 if scr.rez == 1 else 1
+pen = sr.pens(scr.rez)
+want = [[0] * W for _ in range(H)]
+
+
+def put(x, y, c):
+    if 0 <= x < W and 0 <= y < H:
+        want[y][x] = c
+
+
+def get(x, y):
+    return want[y][x] if 0 <= x < W and 0 <= y < H else 0
+
+
+# Same frames as t_acdraw.c: three updates, SAS1432 moving north
+TRAFFIC = [(0x4ACA12, "SAS1432", 0, 0, 1440, 0, 0), (0x000002, "", 5000, -3000, 140, 64, 0),
+           (0x000003, "SOS7700", -8000, 6000, 400, 160, 2), (0x000004, "TAXI1", 2000, 1000, 0, 200, 1),
+           (0x000005, "EDGE", edge_x, 0, 800, 96, 0), (0x000006, "AWAY", 0, -30000, 800, 0, 0)]
+traffic = sr.Traffic(3000)
+for t, sas_y in ((1, -400), (2, -200), (3, 0)):
+    body = bytearray([len(TRAFFIC), 0, 0])
+    for i, (icao, cs, x, y, alt, trk, flags) in enumerate(TRAFFIC):
+        if i == 0:
+            y = sas_y
+        rec = bytearray(b" " * 25)
+        rec[0:3] = icao.to_bytes(3, "big")
+        rec[3:3 + len(cs)] = cs.encode()
+        rec[11:17] = struct.pack(">hhh", x, y, alt)
+        rec[17], rec[18], rec[19], rec[20] = trk, 100, flags, 0
+        rec[21:25] = b"B738"
+        body += rec
+    traffic.update(bytes(body), t)
+
+view = mapref.View(aspect, 0, 0, W, H - 12, 0, 0, 20000)
+drawn = sr.draw_aircraft(put, view, traffic, small, pen, aspect, W, get=get, now=3)
+inked = sum(c != 0 for row in want for c in row)
+diff = [(x, y) for y in range(H) for x in range(W) if scr.pixels[y][x] != want[y][x]]
+if diff or inked < 300 or drawn != 5:
+    x, y = diff[0] if diff else (0, 0)
+    print(f"t_acdraw ({res}): {len(diff)} of {inked} pixels differ, first ({x},{y}) "
+          f"got {scr.pixels[y][x]} want {want[y][x]}; drawn {drawn}", file=sys.stderr)
+    sys.exit(1)
+
+# The whole-country look: dots at the head of each trail, no labels
+scr = scrdump.load(out / "DOTS.BIN")
+(out / "dots.png").write_bytes(scr2png.to_png(scr))
+want = [[0] * W for _ in range(H)]
+drawn = sr.draw_aircraft(put, view, traffic, small, pen, aspect, W, labels=False, get=get, now=3,
+                         dots=True)
+diff = [(x, y) for y in range(H) for x in range(W) if scr.pixels[y][x] != want[y][x]]
+if diff or drawn != 5:
+    x, y = diff[0] if diff else (0, 0)
+    print(f"t_acdraw dots ({res}): {len(diff)} pixels differ, first ({x},{y}) "
+          f"got {scr.pixels[y][x]} want {want[y][x]}; drawn {drawn}", file=sys.stderr)
+    sys.exit(1)
+
+# Hover: every symbol, one label (SAS1432's)
+scr = scrdump.load(out / "HOVER.BIN")
+(out / "hover.png").write_bytes(scr2png.to_png(scr))
+want = [[0] * W for _ in range(H)]
+drawn = sr.draw_aircraft(put, view, traffic, small, pen, aspect, W, labels=False, get=get, now=3,
+                         hover=0x4ACA12)
+diff = [(x, y) for y in range(H) for x in range(W) if scr.pixels[y][x] != want[y][x]]
+if diff or drawn != 5:
+    x, y = diff[0] if diff else (0, 0)
+    print(f"t_acdraw hover ({res}): {len(diff)} pixels differ, first ({x},{y}) "
+          f"got {scr.pixels[y][x]} want {want[y][x]}; drawn {drawn}", file=sys.stderr)
+    sys.exit(1)
+
+# SAS1432 selected: alone, its path (oldest trail point first) as a line
+scr = scrdump.load(out / "SELECT.BIN")
+(out / "select.png").write_bytes(scr2png.to_png(scr))
+want = [[0] * W for _ in range(H)]
+sas = next(a for a in traffic.slots if a and a["icao"] == 0x4ACA12)
+path = [(x, y) for x, y, _ in reversed(sas["trail"])] + [(sas["x"], sas["y"])]
+drawn = sr.draw_aircraft(put, view, traffic, small, pen, aspect, W, labels=False, get=get, now=3,
+                         sel=0x4ACA12, path=path, route=((-9000, -9000), (30000, 25000)))
+diff = [(x, y) for y in range(H) for x in range(W) if scr.pixels[y][x] != want[y][x]]
+if diff or drawn != 1:
+    x, y = diff[0] if diff else (0, 0)
+    print(f"t_acdraw select ({res}): {len(diff)} pixels differ, first ({x},{y}) "
+          f"got {scr.pixels[y][x]} want {want[y][x]}; drawn {drawn}", file=sys.stderr)
+    sys.exit(1)

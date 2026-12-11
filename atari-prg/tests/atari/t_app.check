@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""Rebuild t_app's screen on the host from the frames the Atari applied:
+map layer + traffic + status bar, pixel for pixel."""
+import os
+import struct
+import sys
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(root / "tools"))
+import fontref  # noqa: E402
+import mapref  # noqa: E402
+import projref  # noqa: E402
+import sceneref as sr  # noqa: E402
+import scr2png  # noqa: E402
+import scrdump  # noqa: E402
+
+res = os.environ["RUN_RES"]
+out = root / "build" / "hatari-out" / f"t_app-{res}"
+scr = scrdump.load(out / "SCREEN.BIN")
+(out / "screen.png").write_bytes(scr2png.to_png(scr))
+font = fontref.Font(out / "FONT.BIN")
+small = fontref.Font(out / "SMALL.BIN")
+msg, right = (out / "STATUS.TXT").read_text().split("\n")
+W, H = scr.width, scr.height
+aspect = 2 if scr.rez == 1 else 1
+pen = sr.pens(scr.rez)
+want = [[pen(sr.C_BG)] * W for _ in range(H)]
+
+
+def put(x, y, c):
+    if 0 <= x < W and 0 <= y < H:
+        want[y][x] = c
+
+
+pw = sr.panel_width(W)
+view = mapref.View(aspect, pw, 0, W - pw, H - (font.height + 2), 0, 0, 20000)
+view.draw_map(mapref.read_map(root / "dist" / "STHLM.MAP"), lambda x, y: put(x, y, pen(sr.C_COAST)))
+
+traffic = sr.Traffic(30 * 200)
+proj = projref.Proj(59329300, 18068600, 10)   # STHLM.MAP's centre
+raw = (out / "RX.BIN").read_bytes()
+i, frames = 0, 0
+while i < len(raw):
+    ftype, t, n = struct.unpack_from(">BIH", raw, i)
+    body = raw[i + 7:i + 7 + n]
+    if ftype == 0x07:
+        frames += traffic.update2(body, t, proj)
+    else:
+        traffic.update(body, t)
+        frames += 1
+    i += 7 + n
+drawn_at = struct.unpack(">I", (out / "DRAWN.BIN").read_bytes())[0]
+drawn = sr.draw_aircraft(put, view, traffic, small, pen, aspect, W, labels=False,
+                         get=lambda x, y: want[y][x] if 0 <= x < W and 0 <= y < H else 0,
+                         now=drawn_at)
+sr.draw_panel(put, pen, W, view.ah)
+sr.draw_airspace(put, small, pen, W, view.ah, traffic, view,
+                 lambda x, y: want[y][x] if 0 <= x < W and 0 <= y < H else 0)
+sr.draw_status(put, font, pen, W, H, msg, right)
+
+errors = []
+if frames != 2:
+    errors.append(f"{frames} AIRCRAFT frames applied, expected 2")
+# "Z0/3  19 AC  0s  /": STHLM.MAP is 200 km, so three steps below it; the
+# spinner has turned a step per update
+if right[-1] not in "|/-\\" or not right.startswith(f"Z0/3  {sum(1 for a in traffic.slots if a)} AC"):
+    errors.append(f"status right text {right!r}")
+diff = [(x, y) for y in range(H) for x in range(W) if scr.pixels[y][x] != want[y][x]]
+if diff:
+    x, y = diff[0]
+    errors.append(f"{len(diff)} pixels differ, first ({x},{y}) got {scr.pixels[y][x]} "
+                  f"want {want[y][x]}")
+if drawn < 5:
+    errors.append(f"only {drawn} aircraft drawn")
+if errors:
+    print(f"t_app ({res}): " + "; ".join(errors), file=sys.stderr)
+    sys.exit(1)

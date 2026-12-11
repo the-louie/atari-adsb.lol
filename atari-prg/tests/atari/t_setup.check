@@ -1,0 +1,28 @@
+#!/usr/bin/env python3
+"""The simulator saw the wrong password, then the right one, and the
+dialog screens were dumped; make PNGs of them for a human look."""
+import sys
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(root / "tools"))
+import scr2png  # noqa: E402
+import scrdump  # noqa: E402
+
+io = Path(sys.argv[1])
+log = (io / "sim.log").read_text()
+out = root / "build" / "hatari-out" / "t_setup"
+errors = []
+if log.count("<- CONNECT") != 2:
+    errors.append(f"expected 2 CMD_CONNECT, log has {log.count('<- CONNECT')}")
+if "<- SCAN" not in log:
+    errors.append("no CMD_SCAN")
+for name in ("LIST", "PASS", "BADPW", "OK", "MAP"):
+    f = out / f"{name}.BIN"
+    if not f.exists():
+        errors.append(f"no {f.name}")
+        continue
+    (out / f"{name.lower()}.png").write_bytes(scr2png.to_png(scrdump.load(f)))
+if errors:
+    print("t_setup: " + "; ".join(errors), file=sys.stderr)
+    sys.exit(1)

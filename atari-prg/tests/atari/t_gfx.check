@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+"""Redraw t_gfx.c's scene on the host and compare with the dump exactly."""
+import os
+import sys
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(root / "tools"))
+import raster  # noqa: E402
+import scr2png  # noqa: E402
+import scrdump  # noqa: E402
+
+res = os.environ["RUN_RES"]
+out = root / "build" / "hatari-out" / f"t_gfx-{res}"
+scr = scrdump.load(out / "SCREEN.BIN")
+(out / "screen.png").write_bytes(scr2png.to_png(scr))
+W, H = scr.width, scr.height
+maxc = (1 << scr.planes) - 1
+bg = 2 if maxc > 1 else 0
+want = [[bg] * W for _ in range(H)]
+
+
+def put(x, y, c):
+    if 0 <= x < W and 0 <= y < H:
+        want[y][x] = c
+
+
+def hline(x0, x1, y, c):
+    for x in range(min(x0, x1), max(x0, x1) + 1):
+        put(x, y, c)
+
+
+cx, cy = W // 2, H // 2
+c = 1
+for i in range(16):
+    x = i * (W - 1) // 7 if i < 8 else (15 - i) * (W - 1) // 7
+    y = 0 if i < 8 else H - 1
+    for px, py in raster.line(cx, cy, x, y):
+        put(px, py, maxc if c == bg else c)
+    c = c % maxc + 1
+for px, py in raster.line(0, 0, W - 1, H - 1):
+    put(px, py, maxc)
+put(5, 7, 1)
+for px, py in raster.line(300, 20, 3, 21):
+    put(px, py, 1)
+hline(3, 12, 30, 1)
+hline(13, 50, 32, maxc)
+hline(60, 60, 34, 1)
+hline(-40, 20, 36, 1)
+hline(W - 20, W + 40, 38, 1)
+hline(100, 64, 40, 0)
+for px, py in raster.line(200, 100, 150, 180):
+    want[py][px] |= maxc
+for px, py in raster.line(10, 190, 60, 150):
+    want[py][px] |= 1
+put(0, H - 1, 1)
+put(W - 1, 0, 1)
+
+diff = [(x, y) for y in range(H) for x in range(W) if scr.pixels[y][x] != want[y][x]]
+if diff:
+    x, y = diff[0]
+    print(f"t_gfx ({res}): {len(diff)} pixels differ, first ({x},{y}) "
+          f"got {scr.pixels[y][x]} want {want[y][x]}", file=sys.stderr)
+    sys.exit(1)

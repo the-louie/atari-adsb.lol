@@ -1,0 +1,32 @@
+#!/usr/bin/env python3
+"""The 68000's projections equal tools/projref.py's, bit for bit."""
+import struct
+import sys
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(root / "tools"))
+import projref  # noqa: E402
+
+data = (root / "build" / "hatari-out" / "t_proj" / "PROJ.BIN").read_bytes()
+off, bad, total = 0, 0, 0
+for pass_ in range(2):
+    p = projref.Proj(*((59329300, 18068600, 10) if pass_ == 0 else (62000000, 16000000, 100)))
+    kx, ky = struct.unpack_from(">ii", data, off)
+    off += 8
+    if (kx, ky) != (p.kx, p.ky):
+        print(f"t_proj: constants {kx},{ky} vs {p.kx},{p.ky}", file=sys.stderr)
+        sys.exit(1)
+    lat_range = range(54000000, 70000001, 1234567) if pass_ else range(57000000, 61500001, 456789)
+    lon_range = range(3000000, 32000001, 2345678) if pass_ else range(13000000, 23000001, 876543)
+    for lat in lat_range:
+        for lon in lon_range:
+            ok, x, y = struct.unpack_from(">Bhh", data, off)
+            off += 5
+            want = p.point(lat, lon)
+            total += 1
+            if (want is None) != (not ok) or (want and (x, y) != want):
+                bad += 1
+if bad or off != len(data):
+    print(f"t_proj: {bad} of {total} points differ (read {off} of {len(data)} bytes)", file=sys.stderr)
+    sys.exit(1)

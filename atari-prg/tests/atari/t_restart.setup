@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Start esp32sim.py on a FIFO pair for Hatari, in the background. It polls
+# every 2 s; t_restart.teardown stops it. After 40 s it acts as a feed that restarts.
+set -euo pipefail
+io="$(cd "$1" && pwd)"
+root="$(cd "$(dirname "$0")/../../.." && pwd)"
+cd "$root/utils/sim"
+setsid python3 esp32sim.py --fifo-in "$io/rs232-in" --fifo-out "$io/rs232-out" \
+    --interval 2 --duration 300 --restart-after 40 >"$io/sim.log" 2>&1 &
+echo $! >"$io/sim.pid"
+for _ in $(seq 50); do
+    [ -p "$io/rs232-in" ] && [ -p "$io/rs232-out" ] && exit 0
+    sleep 0.1
+done
+echo "esp32sim did not create its FIFOs" >&2
+cat "$io/sim.log" >&2
+exit 1

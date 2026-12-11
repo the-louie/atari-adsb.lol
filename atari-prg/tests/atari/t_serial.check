@@ -1,0 +1,13 @@
+#!/usr/bin/env python3
+"""t_serial sends CMD_HELLO then CMD_GETCONFIG; check they left the port."""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "utils" / "sim"))
+import adsbproto as p  # noqa: E402
+
+got = p.Parser().feed(Path(sys.argv[1], "rs232-out").read_bytes())
+want = [(p.CMD_HELLO, b""), (p.CMD_GETCONFIG, b"")]
+if got != want:
+    print(f"rs232-out: expected {want}, got {got}", file=sys.stderr)
+    sys.exit(1)

@@ -1,0 +1,14 @@
+build/
+dist/*.PRG
+dist/*.prg
+dist/*.ST
+utils/maps/.necache/
+utils/*/.venv/
+toolchain/bin/
+.pio/
+*.o
+*.elf
+__pycache__/
+dist/pack/
+tools/publish.local
+CLAUDE.md

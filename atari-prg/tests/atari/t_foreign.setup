@@ -1,0 +1,29 @@
+#!/usr/bin/env python3
+"""ESP32.IN on drive C: holding what an older esp32sim sends: HELLO and
+CONFIG frames in protocol 1 (once the program is on the drive)."""
+import os
+import sys
+import time
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(root / "utils" / "sim"))
+sys.path.insert(0, str(root / "utils" / "maps"))
+import adsbproto as p  # noqa: E402
+
+io = Path(sys.argv[1]).resolve()
+drive = root / "build" / "hatari-out" / io.name
+(drive / "T_FOREIGN.PRG").unlink(missing_ok=True)   # a previous run's: not ready yet
+if os.fork():   # hatari-run makes the drive after this returns
+    sys.exit(0)
+os.setsid()
+end = time.time() + 30
+while not (drive / "T_FOREIGN.PRG").exists() and time.time() < end:
+    time.sleep(0.05)
+old = b""
+for f in (p.hello_frame(59329300, 18068600, 20000), p.Config(p.STATE_ONLINE, 59329300, 18068600, 20000).frame()):
+    f = bytearray(f)
+    f[2] = 1   # the version byte; the CRC does not cover it
+    old += bytes(f)
+(drive / "ESP32.OUT").write_bytes(b"")
+(drive / "ESP32.IN").write_bytes(old * 3)

@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# A 720 KB floppy image with ADSB.PRG and SWEDEN.MAP for drive A:
+set -euo pipefail
+root="$(cd "$(dirname "$0")/../../.." && pwd)"
+python3 "$root/tools/mkst.py" -o "$1/disk-a.st" "$root/dist/ADSB.PRG" "$root/dist/SWEDEN.MAP" 2>/dev/null
