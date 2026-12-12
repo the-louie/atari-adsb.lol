@@ -77,6 +77,9 @@ and its airports with scheduled service:
 Big countries get coarser map units (Russia 200 m) so they still fit the
 Atari's 16-bit coordinates; each builds in a few seconds.
 
+Ready-made maps of 18 countries and the world (2.3 MB) are in the map pack on the
+[releases page](https://github.com/the-louie/atari-adsb.lol/releases).
+
 `dist/EUROPE.MAP` (433 KB) covers Europe from 12 W to 32 E and 35 N to
 71 N at the same detail, with its 254 large airports and the capitals.
 Copy it next to ADSB.PRG and open it with M, then M again (the file
