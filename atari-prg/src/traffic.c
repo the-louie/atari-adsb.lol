@@ -116,6 +116,8 @@ int traffic_update2(traffic_t *t, const unsigned char *p, unsigned short len, un
     if (len != 7 + n * AC_RECORD2_SIZE || p[0] >= p[1]) return -1;
     t->age = rd16(p + 4);
     t->update = rd16(p + 2);
+    t->part = p[0];
+    t->parts = p[1];
     t->updated = now;
     if (p[0] == p[1] - 1) {
         *complete = 1;
@@ -186,4 +188,28 @@ int ac_is_registration(const char *callsign)
     for (; *c; c++)
         if (*c >= '0' && *c <= '9') return 0;
     return 1;
+}
+
+static char upper(char c) { return c >= 'a' && c <= 'z' ? (char)(c - 32) : c; }
+
+/* Does s contain text, letters in any case? */
+static int contains(const char *s, const char *text)
+{
+    for (; *s; s++) {
+        const char *a = s, *b = text;
+        while (*a && *b && upper(*a) == upper(*b)) a++, b++;
+        if (!*b) return 1;
+    }
+    return 0;
+}
+
+const aircraft_t *traffic_find(const traffic_t *t, const char *text)
+{
+    short i;
+    if (!text[0]) return 0;
+    for (i = 0; i < TRAFFIC_MAX; i++) {
+        const aircraft_t *a = &t->ac[i];
+        if (a->icao && (contains(a->callsign, text) || contains(a->reg, text))) return a;
+    }
+    return 0;
 }

@@ -1,0 +1,14 @@
+#!/usr/bin/env python3
+"""PNG of the find box and the aircraft found for a human look."""
+import os
+import sys
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(root / "tools"))
+import scr2png  # noqa: E402
+import scrdump  # noqa: E402
+
+out = root / "build" / "hatari-out" / f"t_find-{os.environ['RUN_RES']}"
+for n in ("NOMATCH", "FOUND"):
+    (out / f"{n.lower()}.png").write_bytes(scr2png.to_png(scrdump.load(out / f"{n}.BIN")))

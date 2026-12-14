@@ -656,8 +656,10 @@ class Sim:
                  clock=time.monotonic, log=None, scan_s: float = SCAN_S,
                  wide_poll_s: float = WIDE_POLL_S,
                  connect_s: float = CONNECT_S, connect_timeout_s: float = CONNECT_TIMEOUT_S,
-                 verbose: bool = False, maps: MapStore | None = None):
+                 verbose: bool = False, maps: MapStore | None = None, bad_crc: int | None = None):
         self.t = transport
+        self.bad_crc = bad_crc   # the frame (1-based) sent with a broken CRC, for tests
+        self.sent = 0
         self.feed = feed
         self.cfg = config
         self.poll_s = poll_s
@@ -691,6 +693,10 @@ class Sim:
         if self.verbose:
             self.log(f"-> {FRAME_NAMES.get(data[3], hex(data[3]))} {len(data)} bytes: "
                      f"{data[:24].hex(' ')}{' ...' if len(data) > 24 else ''}")
+        self.sent += 1
+        if self.sent == self.bad_crc:   # the last byte is the CRC's low byte
+            data = data[:-1] + bytes([data[-1] ^ 0xFF])
+            self.log(f"-> frame {self.sent} sent with a broken CRC (--bad-crc)")
         self.t.write(data)
 
     def start(self) -> None:
@@ -1073,6 +1079,10 @@ def main(argv: list[str] | None = None) -> int:
                     help="log every frame sent, with its first bytes in hex")
     ap.add_argument("--maps", type=Path, default=default_maps(),
                     help=".MAP files the Atari can download (default: %(default)s)")
+    ap.add_argument("--time-scale", type=float, default=1.0, metavar="X",
+                    help="move the recorded aircraft X times faster than real time (tests)")
+    ap.add_argument("--bad-crc", type=int, metavar="N",
+                    help="send the Nth frame (from 1) with a broken CRC, for the Atari's link counters")
     ap.add_argument("--no-wifi", action="store_true",
                     help="start unconfigured, as a fresh ESP32 would, for the setup screens")
     a = ap.parse_args(argv)
@@ -1089,7 +1099,8 @@ def main(argv: list[str] | None = None) -> int:
         t = pty_transport()
     else:
         t = fifo_transport(a.fifo_in, a.fifo_out)
-    feed = LiveFeed(a.record) if a.live else FixtureFeed(a.fixture)
+    scale = a.time_scale
+    feed = LiveFeed(a.record) if a.live else FixtureFeed(a.fixture, clock=lambda: time.monotonic() * scale)
     if a.no_wifi:
         cfg = p.Config(p.STATE_NO_WIFI, round(a.lat * 1e6), round(a.lon * 1e6),
                        min(round(a.range_km * 100), 20000))
@@ -1098,7 +1109,7 @@ def main(argv: list[str] | None = None) -> int:
                        min(round(a.range_km * 100), 20000), "192.168.1.42", "Hemma")
     cfg.area_km = a.area or 0
     Sim(t, feed, cfg, a.interval, wide_poll_s=a.wide_interval, verbose=a.verbose,
-        maps=MapStore(a.maps)).run(a.duration, a.restart_after)
+        maps=MapStore(a.maps), bad_crc=a.bad_crc).run(a.duration, a.restart_after)
     return 0
 
 

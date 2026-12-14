@@ -1,0 +1,13 @@
+#!/usr/bin/env python3
+"""PNG of the Help overlay for a human look."""
+import os
+import sys
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(root / "tools"))
+import scr2png  # noqa: E402
+import scrdump  # noqa: E402
+
+out = root / "build" / "hatari-out" / f"t_help-{os.environ['RUN_RES']}"
+(out / "help.png").write_bytes(scr2png.to_png(scrdump.load(out / "HELP.BIN")))

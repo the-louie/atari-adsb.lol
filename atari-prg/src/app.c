@@ -1,4 +1,5 @@
 #include "app.h"
+#include "help.h"
 
 #include "acdraw.h"
 #include "demo.h"
@@ -756,6 +757,56 @@ static short collect_places(void)
     return n;
 }
 
+/* The link's port and rate in words (Settings and the D box) */
+static const char *port_name(void)
+{
+    return use_file ? "ESP32.IN (test)"
+           : app.port == SERIAL_MODEM1 ? "Modem 1, 19200 baud"
+           : app.baud == BAUD_FAST ? "Modem 2, 57600 baud" : "Modem 2, 19200 baud";
+}
+
+/* D (B-118): the receiver's counters, for a link that misbehaves */
+static void draw_diag(screen_t *s, unsigned long t)
+{
+    static const char *const label[] = {"Frames", "Bad CRC", "Skipped", "Last frame", "Update", "Port"};
+    short lh = ui_line_height(), fg = screen_pen(C_STATUS);
+    short w = s->width >= 640 ? 400 : 296, h = 8 * lh + text_height() + 16;
+    short x = (s->width - w) / 2, y = (s->height - h) / 2, cy, i;
+    char v[6][28], *q;
+
+    fmt_uint(v[0], app.frames, 1);
+    fmt_uint(v[1], rx.crc_errors, 1);
+    q = v[2] + fmt_uint(v[2], rx.skipped, 1);
+    memcpy(q, " bytes", 7);
+    if (!app.frames) {
+        memcpy(v[3], "none yet", 9);
+    } else {
+        q = v[3] + fmt_uint(v[3], (t - app.last_rx) / TICKS_PER_S, 1);
+        memcpy(q, " s ago", 7);
+    }
+    if (!app.traffic.parts) {
+        memcpy(v[4], "-", 2);
+    } else {
+        q = v[4];
+        *q++ = '#';
+        q += fmt_uint(q, app.traffic.update, 1);
+        memcpy(q, ", part ", 7);
+        q += 7;
+        q += fmt_uint(q, (unsigned long)app.traffic.part + 1, 1);
+        memcpy(q, " of ", 4);
+        q += 4;
+        q += fmt_uint(q, app.traffic.parts, 1);
+        *q = 0;
+    }
+    memcpy(v[5], port_name(), strlen(port_name()) + 1);
+    cy = ui_box(s, x, y, w, h, "Link");
+    for (i = 0; i < 6; i++, cy += lh) {
+        text_draw(s, x + 8, cy, label[i], fg, TEXT_TRANSPARENT);
+        text_draw(s, x + 8 + 11 * TEXT_WIDTH, cy, v[i], fg, TEXT_TRANSPARENT);
+    }
+    text_draw(s, x + 8, cy + lh / 2, "D or Esc closes this.", fg, TEXT_TRANSPARENT);
+}
+
 static void draw_places(screen_t *s)
 {
     short lh = ui_line_height(), w = s->width >= 640 ? 400 : 296, h = (app.places.rows + 3) * lh + 8;
@@ -913,6 +964,47 @@ static void go_airport(const screen_t *s, short x, short y)
     go_to(s, x, y, app.range_dam > detail ? detail : zoom_step(app.range_dam, map.unit_m, -1));
 }
 
+/* F (B-117): within a quarter of the view from an edge? A pan redraws
+ * the map layer (about 0.94 s in ST Low), so the view moves only then. */
+static int near_edge(const aircraft_t *a)
+{
+    short px = mv_x(&view, a->x), py = mv_y(&view, a->y);
+    return px < view.ax + view.aw / 4 || px >= view.ax + view.aw - view.aw / 4 || py < view.ay + view.ah / 4 ||
+           py >= view.ay + view.ah - view.ah / 4;
+}
+
+/* / (B-119): find an aircraft by part of its callsign or registration */
+static void draw_find(screen_t *s)
+{
+    short lh = ui_line_height(), fg = screen_pen(C_STATUS);
+    short w = s->width >= 640 ? 400 : 296, h = 4 * lh + text_height() + 16;
+    short x = (s->width - w) / 2, y = (s->height - h) / 2, cy;
+    cy = ui_box(s, x, y, w, h, "Find aircraft");
+    text_draw(s, x + 8, cy, "Callsign or registration:", fg, TEXT_TRANSPARENT);
+    ui_field_draw(s, x + 8, cy + lh, w - 16, &app.find);
+    text_draw(s, x + 8, cy + 2 * lh + lh / 2, app.in_find == 2 ? "No aircraft matches." : "Enter finds, Esc closes.",
+              fg, TEXT_TRANSPARENT);
+}
+
+/* Enter in the find box: select the first match; fly there when it is
+ * off the view or the view is the whole map (nothing is selected there) */
+static void find_go(const screen_t *s)
+{
+    const aircraft_t *a = traffic_find(&app.traffic, app.find.text);
+    short px, py;
+    if (!a) {
+        app.in_find = 2;
+        return;
+    }
+    app.in_find = 0;
+    app.selected = a->icao;
+    px = mv_x(&view, a->x);
+    py = mv_y(&view, a->y);
+    if (mv_level(&view, &map) == ML_OVERVIEW || px < view.ax || px >= view.ax + view.aw || py < view.ay ||
+        py >= view.ay + view.ah)
+        go_airport(s, a->x, a->y);
+}
+
 /* A click on an airport: only its traffic (the ESP32 filters by route,
  * CMD_FILTER), or all again when it is the airport already shown. The
  * table starts over, so the next update holds just the airport's. */
@@ -1003,7 +1095,9 @@ static int press(const screen_t *s, const press_t *e)
 {
     short b = e->buttons & MOUSE_LEFT ? MOUSE_LEFT : MOUSE_RIGHT;
     int changed = 0;
-    if (app.in_setup || app.in_settings || app.in_offer || app.in_places || app.in_picker) return 0;
+    if (app.in_setup || app.in_settings || app.in_offer || app.in_places || app.in_picker || app.in_help ||
+        app.in_find)
+        return 0;
     if (b == MOUSE_LEFT && app.selected) {   /* the details' X: closes them, at once */
         short x0, y0, x1, y1;
         panel_close_box(s, &x0, &y0, &x1, &y1);
@@ -1013,6 +1107,7 @@ static int press(const screen_t *s, const press_t *e)
         }
     }
     if (e->x < view.ax || e->y < view.ay || e->y >= view.ay + view.ah) return 0;   /* the map only */
+    app.follow = 0;   /* a click on the map ends following */
     if (pend_btn == b && e->t - pend_t <= DOUBLE_TICKS && e->x - pend_x <= 4 && pend_x - e->x <= 4 &&
         e->y - pend_y <= 4 && pend_y - e->y <= 4) {
         pend_btn = 0;
@@ -1118,6 +1213,19 @@ static int keys(const screen_t *s, int *dirty, unsigned long t)
     long k;
     while ((k = next_key()) >= 0) {
         char c = (char)(k & 0xff);
+        if (app.in_help) {   /* any key closes it, and does nothing else */
+            app.in_help = 0;
+            *dirty = 1;
+            continue;
+        }
+        if (app.in_find) {
+            int r = ui_field_key(&app.find, ui_key_from(k));
+            *dirty = 1;
+            if (r == UI_ACCEPT) find_go(s);
+            else if (r == UI_CANCEL) app.in_find = 0;
+            else if (r == UI_CHANGED) app.in_find = 1;   /* a new text: the old "no match" goes */
+            continue;
+        }
         if (app.in_setup) {
             setup_key(&app.setup, ui_key_from(k), t);
             *dirty = 1;
@@ -1178,11 +1286,41 @@ static int keys(const screen_t *s, int *dirty, unsigned long t)
             }
             continue;
         }
+        if (app.follow && (c == 'f' || c == 'F' || c == 27)) {   /* before Esc quits */
+            app.follow = 0;
+            *dirty = 1;
+            continue;
+        }
+        if ((c == 'f' || c == 'F') && app.selected) {
+            app.follow = 1;
+            *dirty = 1;
+            continue;
+        }
+        if (app.in_diag && (c == 'd' || c == 'D' || c == 27)) {   /* before Esc quits */
+            app.in_diag = 0;
+            *dirty = 1;
+            continue;
+        }
+        if (c == '/') {
+            memset(&app.find, 0, sizeof app.find);
+            app.find.max = 8;
+            app.in_find = 1;
+            *dirty = 1;
+            continue;
+        }
+        if (c == 'd' || c == 'D') {
+            app.in_diag = 1;
+            *dirty = 1;
+            continue;
+        }
+        if (((k >> 16) & 0xff) == SC_HELP) {
+            app.in_help = 1;
+            *dirty = 1;
+            continue;
+        }
         if (c == 's' || c == 'S') {
             settings_open(&app.settings);
-            app.settings.port = use_file ? "ESP32.IN (test)"
-                                : app.port == SERIAL_MODEM1 ? "Modem 1, 19200 baud"
-                                : app.baud == BAUD_FAST ? "Modem 2, 57600 baud" : "Modem 2, 19200 baud";
+            app.settings.port = port_name();
             app.in_settings = 1;
             *dirty = 1;
             continue;
@@ -1236,6 +1374,7 @@ static void boot_frames(unsigned long t, int *config)
                 const unsigned char *p = pp_payload(&rx);
                 unsigned short len = pp_len(&rx);
                 app.last_rx = t;
+                app.frames++;
                 baud_mark = rx.skipped;
                 if (pp_version(&rx) == PROTO_VERSION) {
                     if (type == F_CONFIG) {
@@ -1350,6 +1489,7 @@ int app_run(const app_opts *o)
     mapdl_init(&dl, send);
     booted = 0;
     app.opts = o;
+    app.rx = &rx;
     app.labels = 0;   /* labels on hover; L shows them all */
     app.status.link = LINK_NONE;
     traffic_init(&app.traffic, STALE_TICKS);
@@ -1445,6 +1585,8 @@ int app_run(const app_opts *o)
                     unsigned long before = app.updates;
                     unsigned char type = pp_type(&rx);
                     app.last_rx = t;
+                    app.frames++;
+                    if (app.in_diag) dirty = 1;   /* its counters moved */
                     baud_mark = rx.skipped;
                     if (pp_version(&rx) == PROTO_VERSION) handle(type, pp_payload(&rx), pp_len(&rx), t);
                     else foreign(pp_version(&rx));
@@ -1521,7 +1663,11 @@ int app_run(const app_opts *o)
                 short i;
                 for (i = 0; app.selected && i < TRAFFIC_MAX && !sel; i++)
                     if (app.traffic.ac[i].icao == app.selected) sel = &app.traffic.ac[i];
-                if (!sel) app.selected = 0;
+                if (!sel) app.selected = app.follow = 0;
+                if (sel && app.follow && near_edge(sel)) {   /* F: re-centre on it, not on every update */
+                    go_to(s, sel->x, sel->y, app.range_dam);
+                    app.follow_moves++;
+                }
                 /* Its path: from its trail when first selected, then each move */
                 if (sel && sel->icao != path_icao) {
                     ac_path_start(&sel_path, sel);
@@ -1553,6 +1699,9 @@ int app_run(const app_opts *o)
             else if (app.in_offer) draw_offer(s);
             else if (app.in_places) draw_places(s);
             else if (app.in_picker) draw_picker(s);
+            else if (app.in_help) help_draw(s);
+            else if (app.in_find) draw_find(s);
+            else if (app.in_diag) draw_diag(s, t);
             app.frame_ticks = now() - f0;
             screen_flip();
             cursor_forget();   /* the old front is the next back buffer */

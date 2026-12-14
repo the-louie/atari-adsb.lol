@@ -154,5 +154,17 @@ int main(void)
     /* Registrations as callsigns: no digits */
     CHECK(ac_is_registration("SEMLT") && ac_is_registration("OYWHL") && ac_is_registration(""));
     CHECK(!ac_is_registration("SAS1432") && !ac_is_registration("RYR49SQ") && !ac_is_registration("HEP01"));
+    /* Find (B-119): part of a callsign or registration, any case */
+    traffic_init(&t, 3000);
+    rec(0, 0x4ACA12, "SAS1432", 0, 0);
+    rec(1, 0x4ACA13, "FIN6HA", 10, 10);
+    CHECK(traffic_update(&t, buf, frame(2, 0), 100) == 2);
+    get(0x4ACA13)->reg[0] = 0;
+    memcpy(get(0x4ACA12)->reg, "SE-RJX", 7);
+    CHECK(traffic_find(&t, "fin")->icao == 0x4ACA13);
+    CHECK(traffic_find(&t, "143")->icao == 0x4ACA12);
+    CHECK(traffic_find(&t, "rjx")->icao == 0x4ACA12);   /* the registration */
+    CHECK(traffic_find(&t, "SAS14329") == 0 && traffic_find(&t, "") == 0 && traffic_find(&t, "XYZ") == 0);
+
     return CHECK_DONE();
 }

@@ -131,7 +131,11 @@ traffic when an ESP32 answers.
 
 | Key | |
 |---|---|
+| `Help` | The keys and what the colours mean (aircraft, on the ground, emergency, trails, route); any key closes it |
 | `+` / `-` | Zoom in / out (25-320 km from the centre to the top edge) |
+| `D` | Link counters: frames received, bad CRCs, bytes skipped while resyncing, age of the last frame, the last update's number and part, port and baud rate; D or Esc closes it |
+| `/` | Find an aircraft: type part of its callsign or registration (any case), Enter selects the first match and shows it in the panel; off the view or on the whole map, the view moves to it (200 km). Esc closes the box |
+| `F` | Follow the selected aircraft: the view re-centres on it when it comes within a quarter of the view from an edge (a pan redraws the map, about a second at 8 MHz, so not on every update). F again, Esc, a click on the map or the aircraft leaving the feed ends it |
 | `L` | Every aircraft labelled, or (the default) only the one under the mouse |
 | `M` | Go to an airport: a list of the airports in the map (Enter goes there at 200 km); M again in the list, or a map without airports: the GEM file selector over the `.MAP` files |
 | `P` | Pick a map from the ESP32: the world with its regions (its WORLD.MAP), Enter on a region lists its countries, Enter on one loads it: from `MAPS\` if a copy is there, else downloaded, the overview first. Esc goes back. The ESP32 needs a map pack (`make mappack`, `make esp32-maps`, `pio run -t uploadfs`); esp32sim serves `dist/pack/` |

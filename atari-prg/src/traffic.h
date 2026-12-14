@@ -51,6 +51,7 @@ typedef struct {
     unsigned long updated;        /* time of the last frame */
     unsigned long stale_after;    /* drop entries unseen this long */
     unsigned short update;        /* v2: update number of the last part */
+    unsigned char part, parts;    /* v2: that part (0-based) and the update's part count */
     unsigned long updates;        /* v2: complete updates received */
     /* ICAO -> slot + 1 (0: empty), open addressing: an update of 180
      * aircraft scanned all 400 slots for each */
@@ -70,6 +71,9 @@ int traffic_update(traffic_t *t, const unsigned char *p, unsigned short len, uns
  * changed). *complete is set when this was the update's last part. */
 int traffic_update2(traffic_t *t, const unsigned char *p, unsigned short len, unsigned long now,
                     const proj_t *pr, int *complete);
+/* The first aircraft (in slot order) whose callsign or registration
+ * contains text, letters in any case; NULL for none or empty text. */
+const aircraft_t *traffic_find(const traffic_t *t, const char *text);
 /* Re-projects every v2 entry, e.g. after the map changed. */
 void traffic_project(traffic_t *t, const proj_t *pr);
 

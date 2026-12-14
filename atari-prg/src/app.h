@@ -9,6 +9,7 @@
 #include "link.h"
 #include "mapview.h"
 #include "mouse.h"
+#include "proto.h"
 #include "settings.h"
 #include "setup.h"
 #include "status.h"
@@ -51,6 +52,14 @@ struct app {
     int in_picker;             /* P: 1 the region list, 2 a region's countries */
     ui_list picker;            /* ...its entries */
     int in_places;             /* M: the airport list is showing */
+    int in_help;               /* Help: the key list and colour legend are showing */
+    int in_diag;               /* D: the link's counters are showing */
+    int in_find;               /* /: the find box is open; 2 after a search found nothing */
+    ui_field find;             /* ...its text */
+    int follow;                /* F: the view keeps the selected aircraft in sight */
+    unsigned long follow_moves;   /* ...re-centrings made for it (t_follow) */
+    unsigned long frames;      /* valid frames received, of any type */
+    const pparser *rx;         /* the receiver: its crc_errors and skipped */
     ui_list places;            /* ...its entries: place_names[] */
     const char *const *place_names;
     int offered;               /* ...and has been shown once */
